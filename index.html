@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f26b3a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FIRE Planner">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>FIRE Planner</title>
+<style>
+:root{--bg:#f6f4f1;--card:#fff;--ink:#1d1b20;--mut:#6b6670;--line:#e8e4df;--ac:#f26b3a;--ac2:#e0457b;--ok:#1f9d6b;--warn:#e0a21b;--bad:#d64545;--in:#faf8f6}
+@media(prefers-color-scheme:dark){:root{--bg:#141216;--card:#1f1c23;--ink:#f3f0f5;--mut:#a39dab;--line:#322e38;--in:#2a2630}}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:40px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:max(10px,env(safe-area-inset-top)) 14px 8px;border-bottom:1px solid var(--line)}
+h1{font-size:1.15rem;margin-bottom:8px}
+nav{display:flex;background:var(--line);border-radius:12px;padding:3px}
+nav button{flex:1;border:0;background:none;padding:9px 4px;border-radius:10px;font:600 .9rem inherit;color:var(--mut)}
+nav button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #0002}
+#mini{font-size:.85rem;color:var(--mut);margin-top:7px;text-align:center}#mini b{color:var(--ink)}
+main{max-width:720px;margin:0 auto;padding:14px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px #0001}
+.card h2{font-size:1rem;margin-bottom:10px}
+.hero{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;text-align:center;padding:22px 16px}
+.hero.ok{background:linear-gradient(135deg,#1f9d6b,#2bb7a0)}.hero.warn{background:linear-gradient(135deg,#e0a21b,#f26b3a)}.hero.bad{background:linear-gradient(135deg,#d64545,#e0457b)}
+.hero small{opacity:.9;display:block}.hero .big{font-size:2.8rem;font-weight:800;line-height:1.1;margin:4px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--card);border-radius:14px;padding:10px 6px;text-align:center;box-shadow:0 1px 3px #0001}
+.stat b{display:block;font-size:1.05rem}.stat span{font-size:.7rem;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.f{display:block;margin-bottom:12px}.f span{display:block;font-size:.85rem;font-weight:600;margin-bottom:4px}
+.f input[type=text],.f select{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--in);color:var(--ink);font-size:1rem}
+.f input:focus{outline:0;border-color:var(--ac)}.f input[type=range]{width:100%;accent-color:var(--ac)}
+.f small{display:block;color:var(--mut);font-size:.75rem;margin-top:3px}
+.note{background:var(--in);border-radius:10px;padding:10px 12px;font-size:.9rem}.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+details{margin-bottom:14px}summary{cursor:pointer;font-weight:600;padding:2px 0}
+details p{font-size:.85rem;color:var(--mut);margin-top:8px}details p b{color:var(--ink)}
+svg{width:100%;height:auto;display:block}svg text{font-size:9px;fill:var(--mut)}svg .g{stroke:var(--line)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left}tr.me{font-weight:700;color:var(--ac)}
+button.re{border:1.5px solid var(--ac);color:var(--ac);background:none;border-radius:10px;padding:8px 14px;font-weight:600;margin-top:10px}
+footer{text-align:center;color:var(--mut);font-size:.75rem;padding:0 20px}
+</style></head><body>
+<header><h1>🔥 FIRE Planner</h1>
+<nav><button data-t="b" class="on">Before retirement</button><button data-t="a">After retirement</button></nav>
+<div id="mini"></div></header>
+<main>
+<section id="b"><div id="bi"></div><div id="bo"></div></section>
+<section id="a" hidden><div id="ai"></div><div id="ao"></div></section>
+<footer>Estimates only, not financial advice. Everything is in today's dollars. Past and simulated returns do not guarantee the future. Historical data: Robert Shiller (US stocks, 10-year bonds, inflation).<br><a href="#" id="rs" style="color:inherit">Reset saved numbers</a></footer>
+</main>
+<script>
+const HY=1871,HS=[0.1391, 0.0874, 0.0203, 0.1254, 0.1176, -0.1488, 0.1694, 0.2959, 0.2384, 0.3435, -0.0718, 0.0558, 0.023, -0.0232, 0.3461, 0.1194, -0.0514, 0.082, 0.1241, -0.0844, 0.2651, -0.015, -0.0635, 0.0797, 0.0354, 0.0625, 0.1694, 0.2743, -0.1128, 0.2393, 0.1659, -0.0121, -0.1328, 0.2914, 0.2131, -0.0362, -0.2252, 0.3506, 0.0492, 0.0363, 0.0465, -0.0015, -0.0664, -0.0641, 0.2743, -0.0379, -0.3192, 0.0018, 0.0227, -0.1262, 0.2376, 0.299, 0.0241, 0.2712, 0.2165, 0.1411, 0.3875, 0.4935, -0.0943, -0.169, -0.3803, 0.0402, 0.531, -0.1071, 0.5271, 0.2989, -0.3256, 0.1895, 0.038, -0.1017, -0.1834, 0.1297, 0.2007, 0.17, 0.363, -0.2553, -0.0689, 0.082, 0.2011, 0.2451, 0.1683, 0.1426, 0.0188, 0.4793, 0.2846, 0.0378, -0.0909, 0.3844, 0.0655, 0.0476, 0.183, -0.0386, 0.1927, 0.1489, 0.0952, -0.0953, 0.1204, 0.0597, -0.1387, 0.0214, 0.1039, 0.1372, -0.2346, -0.2939, 0.3044, 0.0573, -0.1482, 0.064, 0.0286, 0.1273, -0.1438, 0.2548, 0.1554, 0.0426, 0.2168, 0.2952, -0.0617, 0.127, 0.1693, -0.0613, 0.2861, 0.0434, 0.0896, -0.016, 0.3174, 0.2362, 0.2594, 0.2935, 0.125, -0.0862, -0.1445, -0.2215, 0.2615, 0.03, 0.0592, 0.1109, -0.0547, -0.3565, 0.2984, 0.1452, 0.0047, 0.144, 0.2365, 0.1358, -0.0475, 0.1816, 0.2246, -0.062, 0.2504, 0.1624, 0.1371, -0.1731, 0.1983, 0.2216, 0.1459],HB=[0.0357, 0.0152, 0.1147, 0.1682, 0.156, 0.0492, 0.2494, 0.1747, -0.1222, 0.1316, -0.0338, 0.0557, 0.1232, 0.1649, 0.0862, 0.022, -0.0228, 0.1056, 0.0893, -0.0063, 0.105, -0.0494, 0.202, 0.1025, 0.01, 0.084, 0.009, 0.0393, -0.1209, 0.0617, 0.0002, -0.0673, 0.0724, 0.0049, 0.0395, -0.0281, 0.0437, 0.0155, -0.0733, 0.1093, 0.0495, -0.0622, 0.0472, 0.0258, 0.0279, -0.0871, -0.1503, -0.1073, -0.1364, 0.0581, 0.2542, 0.0453, 0.0377, 0.0575, 0.0186, 0.09, 0.0467, 0.0238, 0.0624, 0.107, 0.1192, 0.1841, 0.0256, 0.0285, 0.0251, 0.0025, 0.0301, 0.0581, 0.0443, 0.0304, -0.1229, -0.0487, -0.0053, 0.0113, 0.0168, -0.1391, -0.0869, 0.023, 0.0442, -0.0727, -0.0255, 0.0107, 0.0486, 0.0202, -0.0008, -0.0444, 0.032, -0.0569, -0.023, 0.0992, 0.0125, 0.0476, -0.0041, 0.031, -0.0099, 0.0172, -0.0574, -0.0249, -0.1116, 0.1385, 0.0509, -0.0115, -0.0582, -0.0698, -0.0027, 0.063, -0.043, -0.0772, -0.1331, -0.1011, -0.0533, 0.3757, -0.0028, 0.1099, 0.2212, 0.2234, -0.064, 0.0146, 0.0951, 0.0384, 0.1333, 0.0702, 0.1002, -0.0979, 0.2096, -0.0345, 0.132, 0.1035, -0.1107, 0.1435, 0.0484, 0.1031, 0.0117, 0.007, -0.0126, 0.0, 0.0894, 0.1477, -0.0926, 0.0442, 0.129, 0.0073, -0.0738, 0.1191, -0.0115, -0.0365, -0.0105, 0.002, 0.0838, 0.0589, -0.1143, -0.172, -0.035, -0.0334, 0.054];
+const S={age:30,sav:50000,inc:75000,sp:45000,rs:40000,wr:4,gr:1,bs:80,sr:6.5,br:2,sv:15.5,bv:6.5,tax:10,
+pv:1000000,as:40000,len:30,ss:0,ssa:67,ra:60,st:'const',at:60,wi:100,mode:'mc',te:0,dr:3,ew:70,gku:20,gkl:20,gka:10,rf:95,vc:5,vf:2.5,sx:10,mn:0,mx:0,seed:1};
+const ST={'const':['Constant dollar','Spend the same inflation-adjusted amount every year, no matter what markets do.',[]],
+'pct':['Percent of portfolio','Spend a fixed percentage of whatever your portfolio is worth each year (your first-year withdrawal sets the percentage). You never run out, but spending rises and falls with the market. Use the minimum and maximum to keep it in a range.',[]],
+'1n':['1/N','Each year, spend your balance divided by the years remaining. Spends the money down by the end.',[['te','Target end portfolio value ($)','Money to leave unspent at the end. 0 spends it all.']]],
+'vpw':['Variable percentage (VPW)','Bogleheads method: spends a percentage of your portfolio set by your age and stock/bond mix. Plans to age 100, assumes 5% real stock and 1.9% real bond returns, and caps the percentage at 10%.',[]],
+'dswr':['Dynamic SWR','Treats your portfolio like an inflation-adjusted annuity: each year you spend the payment that would use it up by the end of retirement.',[['dr','Expected yearly return after inflation (%)','Used to calculate the payment']]],
+'endow':['Endowment (Yale)','Blend last year\'s spending with a percentage of your current portfolio. Spending changes smoothly.',[['ew','Weight on last year\'s spending (%)','Yale uses 70. The rest goes on the portfolio percentage.']]],
+'gk':['Guyton-Klinger','Spend a steady amount, but cut spending when your withdrawal rate climbs too far above where it started, and raise it when the rate falls too far below.',[['gku','Upper guardrail (%)','Cut spending when your withdrawal rate is this much above its starting rate'],['gkl','Lower guardrail (%)','Raise spending when your withdrawal rate is this much below its starting rate'],['gka','Spending change at a guardrail (%)','How much spending is cut or raised']]],
+'r95':['95% rule','Spend a percent of your portfolio, but never less than a set share of last year\'s withdrawal. Limits sudden cuts.',[['rf','Floor: share of last year\'s withdrawal (%)','95 means spending can fall at most 5% a year']]],
+'vg':['Vanguard dynamic spending','Aim for a percent of your portfolio, but limit how much spending can rise or fall each year compared to last year.',[['vc','Ceiling: biggest yearly raise (%)','Vanguard uses 5'],['vf','Floor: biggest yearly cut (%)','Vanguard uses 2.5']]],
+'heb':['Hebeler Autopilot II','Each year spend 75% of last year\'s withdrawal plus 25% of what an annuity formula says you could afford for your remaining years (using a cautious bond-like return).',[]],
+'sens':['Sensible withdrawals','Spend a base amount that does not change with the market, plus a share of last year\'s investment gains (when they are positive) for extras. Tip: set your yearly spending lower than usual (about 3% of your portfolio) so the base covers only essentials.',[['sx','Extras rate (%)','Share of last year\'s gains you also spend. Typical: 10']]]};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const $$$=n=>'$'+Math.round(n).toLocaleString();
+const sh=n=>Math.abs(n)>=1e6?'$'+(n/1e6).toFixed(1)+'M':Math.abs(n)>=1e3?'$'+Math.round(n/1e3)+'k':'$'+Math.round(n);
+const q=(a,p)=>a.length?a[Math.min(a.length-1,Math.floor(p*(a.length-1)))]:null;
+const num=(a,b)=>a-b;
+try{Object.assign(S,JSON.parse(localStorage.getItem('fireplanner')||'{}'),{seed:1})}catch(e){}
+const HN=HS.length;
+function src(w,len,N,seed){if(S.mode!='hist'){const R=retFn(mkGen(seed||S.seed),w);return{N,y:0,next:()=>R}}
+const HR=HS.map((x,i)=>w*x+(1-w)*HB[i]);return{N:Math.max(0,HN-len+1),y:i=>HY+i,next:i=>{let k=i;return()=>HR[k++]}}}
+function mkGen(s){return()=>{const r=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};const u=r()||1e-9;return Math.sqrt(-2*Math.log(u))*Math.cos(6.2831853*r())}}
+const ln=(m,s)=>{m=Math.max(-.9,m);const v=Math.log(1+s*s/((1+m)**2));return[Math.log(1+m)-v/2,Math.sqrt(v)]};
+function retFn(g,w){const[ms,ss]=ln(S.sr/100,S.sv/100),[mb,sb]=ln(S.br/100,S.bv/100),r=.1;
+return()=>{const a=g(),b=r*a+Math.sqrt(1-r*r)*g();return w*(Math.exp(ms+ss*a)-1)+(1-w)*(Math.exp(mb+sb*b)-1)}}
+const bands=by=>{const o={10:[],25:[],50:[],75:[],90:[]};by.forEach(c=>{const s=c.slice().sort(num);for(const k in o)o[k].push(q(s,k/100))});return o};
+
+function chart(x,bd,lines,hl){const W=340,H=190,l=42,r=8,t=8,b=22;let all=[hl||0];bd.forEach(a=>all.push(...a.hi,...a.lo));lines.forEach(a=>all.push(...a.v));
+const mx=Math.max(...all)*1.05||1,mn=Math.min(0,...all),X=i=>l+(W-l-r)*i/(x.length-1||1),Y=v=>t+(H-t-b)*(1-(v-mn)/(mx-mn));
+let s='';for(let k=0;k<=4;k++){const v=mn+(mx-mn)*k/4;s+=`<line class="g" x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${l-4}" y="${Y(v)+3}" text-anchor="end">${sh(v)}</text>`}
+[0,.5,1].forEach(f=>{const i=Math.round((x.length-1)*f);s+=`<text x="${X(i)}" y="${H-6}" text-anchor="${f?f<1?'middle':'end':'start'}">${x[i]}</text>`});
+bd.forEach(a=>{s+=`<polygon fill="${a.c}" opacity="${a.o}" points="${a.hi.map((v,i)=>X(i)+','+Y(v)).concat(a.lo.map((v,i)=>X(i)+','+Y(v)).reverse()).join(' ')}"/>`});
+lines.forEach(a=>{s+=`<path fill="none" stroke="${a.c}" stroke-width="${a.w}" ${a.d?'stroke-dasharray="5 4"':''} d="${a.v.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}"/>`});
+if(hl)s+=`<line x1="${l}" x2="${W-r}" y1="${Y(hl)}" y2="${Y(hl)}" stroke="#d64545" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W-r}" y="${Y(hl)-3}" text-anchor="end" style="fill:#d64545">Goal ${sh(hl)}</text>`;
+return`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`}
+function hist(h,N,x0){const m=Math.max(...h,1),W=340,H=120,bw=(W-10)/h.length;let s='';
+h.forEach((c,i)=>{const bh=c/m*(H-30);s+=`<rect x="${5+i*bw}" y="${H-20-bh}" width="${Math.max(1,bw-2)}" height="${bh}" rx="2" fill="#f26b3a"/>`;if(i%Math.ceil(h.length/6)==0)s+=`<text x="${5+i*bw}" y="${H-6}">${x0+i}</text>`});
+return`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`}
+
+function simB(sp,N0,paths){const w=S.bs/100,tg=S.rs*(1+S.tax/100)/(S.wr/100),H=50,G=src(w,H,N0),N=G.N,hits=[],by=paths?Array.from({length:H+1},()=>[]):0;
+for(let i=0;i<N;i++){const R=G.next(i);let p=S.sav,inc=S.inc,h=p>=tg?0:-1;if(by)by[0].push(p);
+for(let y=1;y<=H;y++){p=p*(1+R())+inc-sp;inc*=1+S.gr/100;if(by)by[y].push(p);if(h<0&&p>=tg)h=y}if(h>=0)hits.push(h)}
+return{hits:hits.sort(num),by,tg,N}}
+function simA(sp,N0,paths,seed){const w=S.at/100,L=S.len,G=src(w,L,N0,seed),N=G.N,res=[],tx=1+S.tax/100,r0=S.pv?sp/S.pv:0,m=(w*S.sr+(1-w)*S.br)/100,st=S.st,mv=w*.05+(1-w)*.019,
+by=paths?Array.from({length:L+1},()=>[]):0,sb=paths?Array.from({length:L},()=>[]):0,avg=[];let ok=0;
+const pmt=(p,i,n)=>Math.abs(i)<1e-6?p/n:p*i/((1+i)*(1-Math.pow(1+i,-n))),dep=st=='1n'||st=='dswr';
+for(let i=0;i<N;i++){const R=G.next(i);let p=S.pv,f=0,b=sp,tot=0,gain=0;if(by)by[0].push(p);
+for(let t=0;t<L;t++){let sx=0;if(!f){const n=L-t,age=S.ra+t;
+if(st=='pct')b=p*r0;else if(st=='1n')b=Math.max(0,p-S.te)/n/tx;else if(st=='vpw')b=Math.min(.1,pmt(1,mv,Math.max(1,100-age)))*p/tx;
+else if(st=='dswr')b=pmt(p,S.dr/100,n)/tx;
+else if(st=='gk'){if(t>0){const c=b/p;if(c>r0*(1+S.gku/100))b*=1-S.gka/100;else if(c<r0*(1-S.gkl/100))b*=1+S.gka/100}}
+else if(st=='r95')b=Math.max(S.rf/100*b,p*r0);
+else if(st=='endow')b=t?S.ew/100*b+(1-S.ew/100)*p*r0:sp;
+else if(st=='vg')b=t?Math.min(b*(1+S.vc/100),Math.max(b*(1-S.vf/100),p*r0)):sp;
+else if(st=='heb')b=t?.75*b+.25*pmt(p,S.br/100,n)/tx:sp;
+else if(st=='sens')b=sp+S.sx/100*Math.max(0,gain);
+let s=b;if(st!='const'){if(S.mx>0)s=Math.min(s,S.mx);if(S.mn>0)s=Math.max(s,S.mn)}
+const wd=Math.max(0,s*tx-(S.ra+t>=S.ssa?S.ss:0));
+if(dep?wd>p*1.000001:wd>=p){f=1;sx=p;p=0}else{p=Math.max(0,p-wd);gain=p*R();p+=gain;sx=s}}
+tot+=sx;if(by)by[t+1].push(p);if(sb)sb[t].push(sx)}
+avg.push(tot/L);if(!f)ok++;if(paths)res.push({y:G.y?G.y(i):0,f,e:p})}
+return{rate:ok/N*100,by,sb,res,avg:avg.sort(num)}}
+
+function runB(){const r=simB(S.sp,3000,1),N=r.N,bd=bands(r.by),m=q(r.hits,.5),lo=q(r.hits,.1),hi=q(r.hits,.9),w=S.bs/100,mean=(w*S.sr+(1-w)*S.br)/100;
+let d=0,p=S.sav,inc=S.inc;while(p<r.tg&&d<80){p=p*(1+mean)+inc-S.sp;inc*=1+S.gr/100;d++}
+const reach=r.hits.length/N*100,H=Math.min(50,(hi??45)+5),x=Array.from({length:H+1},(_,i)=>S.age+i);
+const sl=k=>bd[k].slice(0,H+1),cnt=Array(Math.max(...r.hits,0)+1).fill(0);r.hits.forEach(h=>cnt[h]++);
+const sens=[.8,.9,1,1.1,1.2].map(f=>{const s=simB(S.sp*f,1200,0),mm=q(s.hits,.5);return`<tr class="${f==1?'me':''}"><td>${f==1?'Your spending':(f>1?'+':'')+Math.round((f-1)*100)+'%'}</td><td>${$$$(S.sp*f)}</td><td>${mm==null?'50+':mm+' yrs'}</td></tr>`}).join('');
+const svY=S.inc-S.sp,sy=[1,2,3,4,5,10,15,20].map(y=>{const inc=S.inc*Math.pow(1+S.gr/100,y-1),sv=inc-S.sp;return`<tr><td>${y}</td><td>${S.age+y}</td><td>${$$$(inc)}</td><td>${$$$(sv)}</td><td>${sh(bd[50][y])}</td></tr>`}).join('');
+$('#svNote').innerHTML=svY>=0?`Yearly savings (income minus spending): <b>$${Math.round(svY).toLocaleString()}</b> · <b>${S.inc?Math.round(svY/S.inc*100):0}%</b> of your income`:`<b style="color:var(--bad)">Spending is higher than income, so nothing is being saved.</b>`;
+const ttl=m==null?'50+ years':m+' years';
+$('#mini').innerHTML=m==null?'Goal not reached within 50 years':`Goal <b>${sh(r.tg)}</b> · typical: <b>${m} yrs</b> (age ${S.age+m})`;
+$('#bo').innerHTML=`<div class="card hero"><small>Typical time until you can retire</small><div class="big">${ttl}</div><small>${m==null?'Try saving more or spending less':'Around age '+(S.age+m)+' · likely range '+lo+'–'+hi+' years'}</small></div>
+<div class="stats"><div class="stat"><b>${sh(r.tg)}</b><span>Retirement goal</span></div><div class="stat"><b>${Math.round((S.inc-S.sp)/S.inc*100)}%</b><span>Savings rate</span></div><div class="stat"><b>${reach.toFixed(0)}%</b><span>Reach goal in 50y</span></div></div>
+<div class="card"><h2>Your savings over time</h2>${chart(x,[{hi:sl(90),lo:sl(10),c:'#f26b3a',o:.15},{hi:sl(75),lo:sl(25),c:'#f26b3a',o:.3}],[{v:sl(50),c:'#f26b3a',w:2.5}],r.tg)}<small style="color:var(--mut)">Line = typical path. Dark band = middle 50% of outcomes, light band = middle 80%.</small></div>
+<div class="card"><h2>When do you reach your goal?</h2>${hist(cnt,N,0)}<small style="color:var(--mut)">Years from now (bars = share of simulations). With perfectly steady returns: <b>${d>=80?'80+':d} years</b>.</small></div>
+<div class="card"><h2>Savings each year</h2><table><tr><th>Year</th><th>Age</th><th>Income</th><th>You save</th><th>Balance</th></tr>${sy}</table><small style="color:var(--mut)">You save = income minus spending. Balance = typical (median) portfolio value at that point.</small></div>
+<div class="card"><h2>What if you spend differently?</h2><table><tr><th></th><th>Per year</th><th>Typical time</th></tr>${sens}</table></div>
+${S.mode=='hist'?'':'<button class="re" onclick="S.seed++;run()">🎲 Run new random futures</button><br><br>'}`}
+
+function runA(){const sp=S.as*S.wi/100,r=simA(sp,2500,1),bd=bands(r.by),sd=bands(r.sb),rate=r.rate,L=S.len,ra=S.ra,fx=S.st=='const'||S.st=='gk';
+let lo=0;if(fx){let hi=Math.max(S.pv*.2,1);for(let i=0;i<9;i++){const mid=(lo+hi)/2;simA(mid,700,0,7).rate>=95?lo=mid:hi=mid}}
+const cls=rate>=90?'ok':rate>=75?'warn':'bad',v=rate>=90?'Looks strong':rate>=75?'Decent, but some risk':'Risky: consider spending less',x=Array.from({length:L+1},(_,i)=>ra+i);
+let wy='';if(S.mode=='hist'){const w5=r.res.slice().sort((a,b)=>b.f-a.f||a.e-b.e).slice(0,5);wy=`<div class="card"><h2>Toughest starting years in history</h2><table><tr><th>Retire in</th><th>Result</th></tr>${w5.map(o=>`<tr><td>${o.y}</td><td>${o.f?'Ran out of money':'Ends with '+sh(o.e)}</td></tr>`).join('')}</table><small style="color:var(--mut)">${r.res.length} real starting years tested (${HY}–${HY+HN-1}). Ran out: ${r.res.filter(o=>o.f).length}.</small></div>`}
+const medSp=q(r.avg,.5),badSp=q(r.avg,.1),end=bd[50][L],end10=bd[10][L],sl=k=>bd[k],ss=k=>sd[k];
+$('#wiAmt').textContent=$$$(sp);const s0=r.sb[0][0];$('#stInit').textContent='First-year spending: '+$$$(s0)+' ('+(S.pv?(s0/S.pv*100).toFixed(1):0)+'% of your portfolio)';$('#endAge').textContent='Ends at age '+(ra+L);$('#stDesc').textContent=ST[S.st][1];
+$('#mini').innerHTML=`${ST[S.st][0]} · <b>${$$$(sp)}/yr</b> · <b>${rate.toFixed(0)}%</b> chance it lasts to age ${ra+L}`;
+$('#ao').innerHTML=`<div class="card hero ${cls}"><small>Chance your money lasts until age ${ra+L}</small><div class="big">${rate.toFixed(0)}%</div><small>${v} · ${ST[S.st][0]}</small></div>
+<div class="stats"><div class="stat"><b>${$$$(medSp)}</b><span>Typical yearly spending</span></div><div class="stat"><b>${$$$(badSp)}</b><span>Bad-luck spending</span></div><div class="stat"><b>${fx?sh(lo):(S.pv?(sp/S.pv*100).toFixed(1)+'%':'0%')}</b><span>${fx?'Safe spending (95%)':'Starting rate'}</span></div></div>
+<div class="card"><h2>Your portfolio during retirement</h2>${chart(x,[{hi:sl(90),lo:sl(10),c:'#e0457b',o:.15},{hi:sl(75),lo:sl(25),c:'#e0457b',o:.3}],[{v:sl(50),c:'#e0457b',w:2.5}])}<small style="color:var(--mut)">X-axis = your age. Typical balance at the end: <b>${sh(end)}</b>. Bad-luck case (10th percentile): <b>${sh(end10)}</b>.</small></div>
+<div class="card"><h2>Yearly spending</h2>${chart(x.slice(0,L),[{hi:ss(90).slice(0,L),lo:ss(10).slice(0,L),c:'#e0457b',o:.15},{hi:ss(75).slice(0,L),lo:ss(25).slice(0,L),c:'#e0457b',o:.3}],[{v:ss(50).slice(0,L),c:'#e0457b',w:2.5}])}<small style="color:var(--mut)">Shows how much you could spend each year (before tax). Flat for constant dollar; it moves with the market for the other strategies.</small></div>
+${wy}${S.mode=='hist'?'':'<button class="re" onclick="S.seed++;run()">🎲 Run new random futures</button><br><br>'}`}
+
+const F=(k,l,h)=>`<label class="f"><span>${l}</span><input type="text" inputmode="decimal" autocomplete="off" data-k="${k}" value="${fmtNum(S[k])}">${h?`<small>${h}</small>`:''}</label>`;
+const SL=(k,l,a,b)=>`<label class="f"><span>${l}: <b data-v="${k}">${S[k]}</b>% stocks</span><input type="range" min="${a}" max="${b}" data-k="${k}" value="${S[k]}"></label>`;
+const MKT=`<details class="card"><summary>Market assumptions (random mode and taxes)</summary><div class="g2" style="margin-top:12px">${F('sr','Stocks: average yearly return after inflation (%)')}${F('br','Bonds: average yearly return after inflation (%)')}${F('sv','Stock ups and downs (%)','Typical: 15–18')}${F('bv','Bond ups and downs (%)','Typical: 6–8')}</div>${F('tax','Average tax on money you withdraw (%)')}</details>`;
+const MODE=`<div class="card"><h2>Market scenarios</h2><label class="f"><select data-k="mode"><option value="mc"${S.mode=='mc'?' selected':''}>Random simulations (Monte Carlo)</option><option value="hist"${S.mode=='hist'?' selected':''}>Real history, ${HY}–${HY+HN-1}</option></select><small>Random: thousands of made-up market futures. Real history: replays every actual starting year, so you can see how your plan would have survived the Great Depression, the 1970s, and 2008.</small></label></div>`;
+$('#bi').innerHTML=`<div class="card"><h2>About you</h2><div class="g2">${F('age','Your age')}${F('sav','Invested savings ($)')}${F('inc','Yearly income after tax ($)')}${F('sp','Yearly spending now ($)')}</div>${F('gr','Raise per year, above inflation (%)')}<div class="note" id="svNote"></div></div>
+<div class="card"><h2>Retirement plan</h2>${F('rs','Yearly spending in retirement ($)','In today\'s dollars')}${F('wr','Withdrawal rate (%)','The share of your pile you take out each year. 4% is the classic rule of thumb.')}${SL('bs','Investment mix',0,100)}</div>${MODE}${MKT}
+<details class="card"><summary>Plain-English guide</summary><p><b>Retirement goal:</b> yearly spending ÷ withdrawal rate (plus tax). <b>Monte Carlo:</b> the app tries thousands of random market futures instead of one fixed guess. <b>Percentile:</b> "10th" means a bad-luck outcome, "90th" a lucky one. <b>Volatility:</b> how much returns bounce around year to year.</p></details>`;
+$('#ai').innerHTML=`<div class="card"><h2>Your retirement</h2><div class="g2">${F('ra','Age you retire')}${F('len','Expected years in retirement','<span id="endAge"></span>')}${F('pv','Portfolio at retirement ($)')}${F('as','Yearly spending / initial withdrawal ($)','In today\'s dollars. 1/N, VPW and Dynamic SWR work this out for you.')}</div>${SL('at','Investment mix',0,100)}</div>
+<div class="card"><h2>Withdrawal strategy</h2><label class="f"><span>How you take money out</span><select data-k="st">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${S.st==k?' selected':''}>${v[0]}</option>`).join('')}</select><small id="stDesc"></small></label><small id="stInit" style="color:var(--mut);display:block;margin-bottom:10px"></small><div id="stp"></div></div>
+<div class="card"><h2>Other income</h2><div class="g2">${F('ss','Social Security / pension ($/yr)')}${F('ssa','Starting at age')}</div></div>
+<div class="card"><h2>What if I spend more or less?</h2><label class="f"><span>Spending: <b data-v="wi">${S.wi}</b>% of your yearly spending = <b id="wiAmt"></b></span><input type="range" min="50" max="150" step="5" data-k="wi" value="${S.wi}"></label></div>${MODE}${MKT}
+<details class="card"><summary>Plain-English guide</summary><p><b>Chance it lasts:</b> the share of simulated futures where you never run out of money. <b>Withdrawal strategy:</b> the rule you follow for how much to take out each year. <b>Bad-luck spending:</b> average yearly spending in a poor-markets future (10th percentile). <b>Safe spending:</b> the most you could spend per year and still succeed in 95% of futures (constant dollar and Guyton-Klinger only).</p></details>`;
+let tab='b';const run=()=>tab=='b'?runB():runA();
+function stPanel(){$('#stp').innerHTML=ST[S.st][2].map(([k,l,h])=>F(k,l,h)).join('')+(S.st!='const'?`<div class="g2">${F('mn','Minimum yearly withdrawal ($)','0 = no minimum')}${F('mx','Maximum yearly withdrawal ($)','0 = no maximum')}</div>`:'')}
+function fmtNum(v){return(+v).toLocaleString('en-US',{maximumFractionDigits:6})}
+function commas(x){x=x.replace(/[^\d.]/g,'');const d=x.indexOf('.');if(d>=0)x=x.slice(0,d+1)+x.slice(d+1).replace(/\./g,'');let[i,f]=x.split('.');i=i.replace(/\B(?=(\d{3})+(?!\d))/g,',');return f===undefined?i:i+'.'+f}
+document.addEventListener('focusout',e=>{const t=e.target,k=t.dataset&&t.dataset.k;if(k&&t.type=='text')t.value=fmtNum(S[k])});
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(!k)return;
+if(t.type=='text'){const n=t.value.slice(0,t.selectionStart).replace(/[^\d.]/g,'').length;t.value=commas(t.value);let c=0,j=0;while(j<t.value.length&&c<n){if(t.value[j]!=',')c++;j++}t.setSelectionRange(j,j)}
+S[k]=t.tagName=='SELECT'?t.value:+t.value.replace(/,/g,'')||0;
+if(k=='st')stPanel();
+try{localStorage.setItem('fireplanner',JSON.stringify(S))}catch(x){}
+$$(`[data-k="${k}"]`).forEach(i=>{if(i!==t)i.value=i.type=='text'?fmtNum(S[k]):S[k]});$$(`[data-v="${k}"]`).forEach(x=>x.textContent=S[k]);
+clearTimeout(run.t);run.t=setTimeout(run,60)});
+$$('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;$$('nav button').forEach(x=>x.classList.toggle('on',x==b));$('#b').hidden=tab!='b';$('#a').hidden=tab!='a';run();scrollTo(0,0)});
+stPanel();
+$('#rs').onclick=e=>{e.preventDefault();try{localStorage.removeItem('fireplanner')}catch(x){}location.reload()};
+run();
+</script><script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')==0)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+</body></html>
